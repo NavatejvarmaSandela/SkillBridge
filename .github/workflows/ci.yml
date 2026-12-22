@@ -48,7 +48,7 @@ jobs:
 
       - name: Test backend
         run: |
-          curl --fail --retry 10 --retry-connrefused --retry-delay 3 http://localhost:8000/docs
+          curl --fail --retry 20 --retry-all-errors --retry-delay 3 --max-time 10 http://127.0.0.1:8000/docs
 
       - name: Display container logs
         if: always()
