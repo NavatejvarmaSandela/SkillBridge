@@ -1,0 +1,59 @@
+name: SkillBridge CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Configure test environment
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+          echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env
+          echo "CORS_ORIGINS=http://localhost:8080" >> .env
+          echo "SEED_DEMO_DATA=false" >> .env
+          echo "APP_PORT=8080" >> .env
+          chmod 600 .env
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Start containers
+        run: docker compose up -d --wait
+
+      - name: Check container status
+        run: docker compose ps
+
+      - name: Test PostgreSQL
+        run: |
+          docker compose exec -T db pg_isready -U skillbridge -d skillbridge
+
+      - name: Test frontend
+        run: |
+          curl --fail --retry 10 --retry-connrefused --retry-delay 3 http://localhost:8080
+
+      - name: Test backend
+        run: |
+          curl --fail --retry 10 --retry-connrefused --retry-delay 3 http://localhost:8000/docs
+
+      - name: Display container logs
+        if: always()
+        run: docker compose logs
+
+      - name: Clean up containers
+        if: always()
+        run: docker compose down -v
