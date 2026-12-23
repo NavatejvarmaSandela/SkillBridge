@@ -44,12 +44,14 @@ jobs:
       - name: Build frontend Docker image
         run: |
           docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             -t "$FRONTEND_IMAGE:$IMAGE_TAG" \
             ./frontend
 
       - name: Build backend Docker image
         run: |
           docker build \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
             -t "$BACKEND_IMAGE:$IMAGE_TAG" \
             ./backend
 
