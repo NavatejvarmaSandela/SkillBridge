@@ -1,0 +1,68 @@
+name: SkillBridge CD
+
+on:
+  workflow_run:
+    workflows: ["SkillBridge CI"]
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish-images:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tested source code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set image names
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "FRONTEND_IMAGE=ghcr.io/$OWNER/skillbridge-frontend" >> "$GITHUB_ENV"
+          echo "BACKEND_IMAGE=ghcr.io/$OWNER/skillbridge-backend" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_ENV"
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build frontend Docker image
+        run: |
+          docker build \
+            -t "$FRONTEND_IMAGE:$IMAGE_TAG" \
+            ./frontend
+
+      - name: Build backend Docker image
+        run: |
+          docker build \
+            -t "$BACKEND_IMAGE:$IMAGE_TAG" \
+            ./backend
+
+      - name: Publish frontend Docker image
+        run: |
+          docker push "$FRONTEND_IMAGE:$IMAGE_TAG"
+
+      - name: Publish backend Docker image
+        run: |
+          docker push "$BACKEND_IMAGE:$IMAGE_TAG"
+
+      - name: Display published images
+        run: |
+          echo "Continuous Delivery completed"
+          echo "$FRONTEND_IMAGE:$IMAGE_TAG"
+          echo "$BACKEND_IMAGE:$IMAGE_TAG"
