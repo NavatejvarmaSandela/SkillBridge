@@ -22,7 +22,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://skillbridge:${POSTGRES_PASSWORD}@db:5432/skillbridge
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
-      CORS_ORIGINS: http://localhost:8080
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
     volumes:
       - uploads_data:/app/app/uploads
@@ -36,7 +36,7 @@ services:
     ports:
       - "127.0.0.1:8080:5173"
     environment:
-      VITE_API_URL: http://localhost:8000/api
+      VITE_API_URL: /api
     depends_on:
       - backend
 
